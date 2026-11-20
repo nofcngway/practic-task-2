@@ -61,3 +61,7 @@ report.*.*.*.*.json
 *.njsproj
 *.sln
 *.sw?
+
+# TanStack Router
+.tanstack/
+*.gen.ts
