@@ -1,7 +1,9 @@
 function Footer() {
   return (
-    <footer className="flex justify-center items-center text-center h-20 w-auto mx-20 rounded-2xl border">
-      <span>Все права защищены</span>
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-center px-4 py-6 sm:px-6">
+        <span className="text-sm text-slate-500">Все права защищены</span>
+      </div>
     </footer>
   )
 }

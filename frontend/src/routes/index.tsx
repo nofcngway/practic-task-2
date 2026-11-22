@@ -1,9 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import MainPage from '../pages/MainPage'
 
 export const Route = createFileRoute('/')({
-  component: HomeComponent,
+  component: MainPage,
 })
-
-function HomeComponent() {
-  return <div className="">Добро пожаловать на главную!</div>
-}
