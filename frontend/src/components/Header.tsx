@@ -14,7 +14,6 @@ function Header() {
         <Link
           to="/about"
           className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          activeProps={{ className: 'bg-indigo-50 text-indigo-600' }}
         >
           О нас
         </Link>

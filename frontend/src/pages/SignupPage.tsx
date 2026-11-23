@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router'
+
 function SignupPage() {
   return (
     <div className="flex flex-1 items-center justify-center">
@@ -31,7 +33,17 @@ function SignupPage() {
           >
             Зарегистрироваться
           </button>
-        </form>
+				</form>
+				
+				<p className="mt-6 text-center text-sm text-slate-600">
+          Есть аккаунт?{' '}
+          <Link
+            to="/login"
+            className="font-medium text-indigo-600 transition hover:text-indigo-700 hover:underline"
+          >
+            Войти
+          </Link>
+        </p>
       </div>
     </div>
   )
