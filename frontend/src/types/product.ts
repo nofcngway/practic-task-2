@@ -21,9 +21,8 @@ export type ProductDetails = Product & {
 	discountPercentage: number
 	stock: number
 	availabilityStatus: string
-	brand?: string // у части товаров DummyJSON бренда нет
+	brand?: string
 	sku: string
-	weight: number
 	warrantyInformation: string
 	shippingInformation: string
 	returnPolicy: string
