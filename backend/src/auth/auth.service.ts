@@ -1,26 +1,163 @@
-import { Injectable } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto.js';
-import { UpdateAuthDto } from './dto/update-auth.dto.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { hash, verify } from 'argon2';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { SignupDto } from './dto/signup.dto.js';
+import type { LoginDto } from './dto/login.dto.js';
+import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
+import type { StringValue } from 'ms';
+import type { Request, Response } from 'express';
+import ms from 'ms';
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
+  private readonly JWT_ACCESS_TOKEN_TTL: StringValue;
+  private readonly JWT_REFRESH_TOKEN_TTL: StringValue;
+  private readonly COOKIE_DOMAIN: string;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+    private readonly jwtService: JwtService,
+  ) {
+    this.JWT_ACCESS_TOKEN_TTL = configService.getOrThrow<StringValue>(
+      'JWT_ACCESS_TOKEN_TTL',
+    );
+    this.JWT_REFRESH_TOKEN_TTL = configService.getOrThrow<StringValue>(
+      'JWT_REFRESH_TOKEN_TTL',
+    );
+    this.COOKIE_DOMAIN = configService.getOrThrow<string>('COOKIE_DOMAIN');
   }
 
-  findAll() {
-    return `This action returns all auth`;
+  async signup(res: Response, dto: SignupDto) {
+    const { name, email, password } = dto;
+
+    const existUser = await this.prisma.user.findUnique({
+      where: {
+        email,
+      },
+    });
+
+    if (existUser) {
+      throw new ConflictException('Пользователь с такой почтой уже существует');
+    }
+
+    const user = await this.prisma.user.create({
+      data: {
+        name,
+        email,
+        passwordHash: await hash(password),
+      },
+    });
+
+    return this.auth(res, user.id);
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
+  async login(res: Response, dto: LoginDto) {
+    const { email, password } = dto;
+
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email,
+      },
+      select: {
+        id: true,
+        passwordHash: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    const isValidPassword: boolean = await verify(user.passwordHash, password);
+
+    if (!isValidPassword) {
+      throw new NotFoundException('Пользователь не найден'); // аля чтобы злые люди не поняли, где ошиблись: в почте или пароле
+    }
+
+    return this.auth(res, user.id);
   }
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
+  async refresh(req: Request, res: Response) {
+    const refreshToken = req.cookies?.['refreshToken'];
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    let payload: JwtPayload;
+    try {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken);
+    } catch {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    if (payload.type !== 'refresh') {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.id },
+      select: { id: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    return this.auth(res, user.id);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+  // ВЫНЕСТИ КОНФИГ КУДА НИБУДЬ, ЧТОБЫ ЗДЕСЬ И В setCookie БЫЛ ТОЛЬКО ИМПОРТ НА КОНФИГ
+  async logout(res: Response) {
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      domain: this.COOKIE_DOMAIN || undefined,
+      sameSite: 'lax',
+      secure: false,
+    });
+  }
+
+  private auth(res: Response, id: string) {
+    const { accessToken, refreshToken } = this.generateTokens(id);
+    const maxAge = ms(this.JWT_REFRESH_TOKEN_TTL);
+
+    this.setCookie(res, refreshToken, maxAge);
+
+    return { accessToken };
+  }
+
+  private generateTokens(id: string) {
+    const accessPayload: JwtPayload = { id, type: 'access' };
+    const refreshPayload: JwtPayload = { id, type: 'refresh' };
+
+    const accessToken = this.jwtService.sign(accessPayload, {
+      expiresIn: this.JWT_ACCESS_TOKEN_TTL,
+    });
+    const refreshToken = this.jwtService.sign(refreshPayload, {
+      expiresIn: this.JWT_REFRESH_TOKEN_TTL,
+    });
+
+    return {
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  private setCookie(res: Response, value: string, maxAge: number) {
+    res.cookie('refreshToken', value, {
+      httpOnly: true,
+      domain: this.COOKIE_DOMAIN || undefined, // не забыть, тут разобраться
+      maxAge,
+      secure: false, // в принципе, он и не нужен здесь, тк прода нет
+      sameSite: 'lax',
+    });
   }
 }
