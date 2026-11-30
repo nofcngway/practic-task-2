@@ -6,17 +6,30 @@ import {
   HttpStatus,
   Res,
   Req,
+  Get,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import type { Response, Request } from 'express';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthResponseDTO } from './dto/auth.dto.js';
+import { AccessTokenGuard } from './guards/access-token.guard.js';
+import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
 
+type AuthenticatedRequest = Request & { user: JwtPayload };
+
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get('me')
+  @UseGuards(AccessTokenGuard)
+  async me(@Req() req: AuthenticatedRequest) {
+    return this.authService.getProfile(req.user.id);
+  }
 
   @ApiOperation({
     description: 'Создает новый аккаунт',

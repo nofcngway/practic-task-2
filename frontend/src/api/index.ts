@@ -1,6 +1,21 @@
 import axios from 'axios'
 
 export const api = axios.create({
-	baseURL: 'https://dummyjson.com',
-	timeout: 10_000
+	baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
+	timeout: 10_000,
+	withCredentials: true
+})
+
+let accessToken: string | null = null
+
+export function setAccessToken(token: string | null) {
+	accessToken = token
+}
+
+api.interceptors.request.use(config => {
+	if (accessToken) {
+		config.headers.Authorization = `Bearer ${accessToken}`
+	}
+
+	return config
 })

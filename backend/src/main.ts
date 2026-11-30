@@ -11,10 +11,8 @@ async function bootstrap() {
   app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({
-      // нужны ли они ?
-      // whitelist: true, // удаляет свойства, которых нет в DTO
-      // forbidNonWhitelisted: true, // выбрасывает 400 при лишних полях
-      // transform: true, // преобразует типы (строки в числа/даты)
+      whitelist: true,
+      forbidNonWhitelisted: true,
     }),
   );
 

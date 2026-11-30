@@ -124,6 +124,19 @@ export class AuthService {
     });
   }
 
+  async getProfile(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, name: true, email: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Сессия недействительна');
+    }
+
+    return user;
+  }
+
   private auth(res: Response, id: string) {
     const { accessToken, refreshToken } = this.generateTokens(id);
     const maxAge = ms(this.JWT_REFRESH_TOKEN_TTL);
@@ -155,7 +168,7 @@ export class AuthService {
       httpOnly: true,
       domain: this.COOKIE_DOMAIN || undefined, // не забыть, тут разобраться
       maxAge,
-      secure: false, // в принципе, он и не нужен здесь, тк прода нет
+      secure: false,
       sameSite: 'lax',
     });
   }
