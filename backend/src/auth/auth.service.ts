@@ -165,7 +165,7 @@ export class AuthService {
           });
         }
       } catch {
-        // The cookie is cleared below even if it contains an expired or invalid token.
+        // недействительный токен не мешает очистить куку
       }
     }
 

@@ -13,8 +13,17 @@ import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import type { Response, Request } from 'express';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { AuthResponseDTO } from './dto/auth.dto.js';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { AuthResponseDTO, UserProfileDto } from './dto/auth.dto.js';
 import { AccessTokenGuard } from './guards/access-token.guard.js';
 import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
 
@@ -27,16 +36,19 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: UserProfileDto })
+  @ApiUnauthorizedResponse({ description: 'Access-token недействителен' })
   async me(@Req() req: AuthenticatedRequest) {
     return this.authService.getProfile(req.user.id);
   }
 
-  @ApiOperation({
-    description: 'Создает новый аккаунт',
-  })
-  @ApiOkResponse({
+  @ApiCreatedResponse({
     type: AuthResponseDTO,
+    description: 'Аккаунт создан; refresh-token установлен в HTTP-only cookie',
   })
+  @ApiBadRequestResponse({ description: 'Данные не прошли валидацию' })
+  @ApiConflictResponse({ description: 'Пользователь с такой почтой уже существует' })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(
@@ -46,12 +58,12 @@ export class AuthController {
     return this.authService.signup(res, dto);
   }
 
-  @ApiOperation({
-    description: 'Вход в аккаунт',
-  })
   @ApiOkResponse({
     type: AuthResponseDTO,
+    description: 'Вход выполнен; refresh-token установлен в HTTP-only cookie',
   })
+  @ApiBadRequestResponse({ description: 'Данные не прошли валидацию' })
+  @ApiUnauthorizedResponse({ description: 'Неправильный логин или пароль' })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -61,12 +73,12 @@ export class AuthController {
     return this.authService.login(res, dto);
   }
 
-  @ApiOperation({
-    description: 'Обновление токена',
-  })
+  @ApiCookieAuth()
   @ApiOkResponse({
     type: AuthResponseDTO,
+    description: 'Новая пара токенов выдана; refresh-token ротирован',
   })
+  @ApiUnauthorizedResponse({ description: 'Refresh-token или сессия недействительны' })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -78,6 +90,8 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth()
+  @ApiOkResponse({ description: 'Выход выполнен' })
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

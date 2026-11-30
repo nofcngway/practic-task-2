@@ -10,7 +10,7 @@ import {
 export class LoginDto {
   @ApiProperty({
     description: 'Почтовый адрес',
-    example: 'mail@gmail.com',
+    example: 'patrick@example.com',
   })
   @IsString({ message: 'Почта должна быть строкой' })
   @IsNotEmpty({ message: 'Почта обязательна для заполнения' })

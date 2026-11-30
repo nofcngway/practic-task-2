@@ -6,8 +6,9 @@ export function setupApiDocs(app: INestApplication) {
   const configApiDocs = new DocumentBuilder()
     .setTitle('Project API')
     .setDescription('API Documentation for project')
-		.setVersion('0.0.1')
+    .setVersion('1.0.0')
     .addBearerAuth()
+    .addCookieAuth('refreshToken')
     .build();
 
   const document = SwaggerModule.createDocument(app, configApiDocs);
