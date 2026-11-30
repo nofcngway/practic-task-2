@@ -7,10 +7,8 @@ import {
   MinLength,
 } from 'class-validator';
 
-
-
 export class LoginDto {
-	@ApiProperty({
+  @ApiProperty({
     description: 'Имя пользователя',
     example: 'Патрик',
   })
@@ -20,9 +18,11 @@ export class LoginDto {
   email: string;
 
   @ApiProperty({
-     description: 'Пароль',
-     example: 'qwerty',
-   })
+    description: 'Пароль',
+    example: 'qwerty',
+    minLength: 6,
+    maxLength: 20,
+  })
   @IsString({ message: 'Почта должна быть строкой' })
   @IsNotEmpty({ message: 'Почта обязательна для заполнения' })
   @MinLength(6, { message: 'Пароль должен содержать не менее 6 символов' })

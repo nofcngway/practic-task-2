@@ -31,11 +31,11 @@ export class SignupDto {
     description: 'Пароль',
     example: 'qwerty',
     minLength: 6,
-    maxLength: 128,
+    maxLength: 20,
   })
   @IsString({ message: 'Почта должна быть строкой' })
   @IsNotEmpty({ message: 'Почта обязательна для заполнения' })
-  @MinLength(6, { message: 'Пароль должен содержать не менее 6 символов' })
-  @MaxLength(128, { message: 'Пароль должен содержать не более 20 символов' })
+  @MinLength(6, { message: 'Пароль должен содержать не менее 6-и символов' })
+  @MaxLength(20, { message: 'Пароль должен содержать не более 20-и символов' })
   password: string;
 }

@@ -1,7 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -37,10 +36,11 @@ export class AuthService {
 
   async signup(res: Response, dto: SignupDto) {
     const { name, email, password } = dto;
+    const normalizedEmail = email.trim().toLowerCase();
 
     const existUser = await this.prisma.user.findUnique({
       where: {
-        email,
+        email: normalizedEmail,
       },
     });
 
@@ -51,7 +51,7 @@ export class AuthService {
     const user = await this.prisma.user.create({
       data: {
         name,
-        email,
+        email: normalizedEmail,
         passwordHash: await hash(password),
       },
     });
@@ -61,10 +61,11 @@ export class AuthService {
 
   async login(res: Response, dto: LoginDto) {
     const { email, password } = dto;
+    const normalizedEmail = email.trim().toLowerCase();
 
     const user = await this.prisma.user.findUnique({
       where: {
-        email,
+        email: normalizedEmail,
       },
       select: {
         id: true,
@@ -73,13 +74,13 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new UnauthorizedException('Неправильный логин или пароль');
     }
 
     const isValidPassword: boolean = await verify(user.passwordHash, password);
 
     if (!isValidPassword) {
-      throw new NotFoundException('Пользователь не найден'); // аля чтобы злые люди не поняли, где ошиблись: в почте или пароле
+      throw new UnauthorizedException('Неправильный логин или пароль');
     }
 
     return this.auth(res, user.id);

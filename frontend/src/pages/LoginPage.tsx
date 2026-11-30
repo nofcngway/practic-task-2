@@ -2,21 +2,35 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import axios from 'axios'
 import { login } from '../api/auth'
+import { loginSchema, type LoginFieldErrors } from '../schemas/auth'
 
 function LoginPage() {
 	const navigate = useNavigate()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
 	const [error, setError] = useState<string | null>(null)
+	const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 		setError(null)
+
+		const validation = loginSchema.safeParse({ email, password })
+		if (!validation.success) {
+			const errors = validation.error.flatten().fieldErrors
+			setFieldErrors({
+				email: errors.email?.[0],
+				password: errors.password?.[0]
+			})
+			return
+		}
+
+		setFieldErrors({})
 		setIsSubmitting(true)
 
 		try {
-			await login(email, password)
+			await login(validation.data.email, validation.data.password)
 			await navigate({ to: '/products' })
 		} catch (error) {
 			setError(
@@ -36,25 +50,39 @@ function LoginPage() {
 					Вход
 				</h1>
 
-				<form className='mt-6 space-y-4' onSubmit={handleSubmit}>
+				<form className='mt-6 space-y-4' onSubmit={handleSubmit} noValidate>
 					<input
 						type='email'
 						placeholder='Почта'
 						value={email}
-						onChange={event => setEmail(event.target.value)}
+						onChange={event => {
+							setEmail(event.target.value)
+							setFieldErrors(errors => ({ ...errors, email: undefined }))
+						}}
 						autoComplete='email'
-						required
-						className='block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20'
+						className={`block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 ${fieldErrors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
 					/>
+					{fieldErrors.email && (
+						<p className='text-sm text-red-600'>
+							{fieldErrors.email}
+						</p>
+					)}
 					<input
 						type='password'
 						placeholder='Пароль'
 						value={password}
-						onChange={event => setPassword(event.target.value)}
+						onChange={event => {
+							setPassword(event.target.value)
+							setFieldErrors(errors => ({ ...errors, password: undefined }))
+						}}
 						autoComplete='current-password'
-						required
-						className='block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20'
+						className={`block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 ${fieldErrors.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
 					/>
+					{fieldErrors.password && (
+						<p className='text-sm text-red-600'>
+							{fieldErrors.password}
+						</p>
+					)}
 					{error && <p className='text-sm text-red-600'>{error}</p>}
 					<button
 						type='submit'
