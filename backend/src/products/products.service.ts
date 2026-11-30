@@ -16,12 +16,16 @@ export class ProductsService {
   findAll() {
     return this.prisma.product.findMany({
       select: listSelect,
-      orderBy: { id: 'asc' },
+      orderBy: {
+        id: 'asc',
+      },
     });
   }
 
   async findOne(id: number) {
-    const product = await this.prisma.product.findUnique({ where: { id } });
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+    });
 
     if (!product) {
       throw new NotFoundException('Товар не найден');

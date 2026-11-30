@@ -1,14 +1,28 @@
+import axios from 'axios'
 import { api, setAccessToken } from './index'
 
 type AuthResponse = { accessToken: string }
 export type AuthUser = { id: string; name: string; email: string }
 
+declare module 'axios' {
+	export interface AxiosRequestConfig {
+		_retry?: boolean
+		skipAuthRefresh?: boolean
+	}
+}
+
 let currentUser: AuthUser | null = null
 const subscribers = new Set<() => void>()
+let refreshPromise: Promise<string> | null = null
 
 function setCurrentUser(user: AuthUser | null) {
 	currentUser = user
 	subscribers.forEach(subscriber => subscriber())
+}
+
+function clearSession() {
+	setAccessToken(null)
+	setCurrentUser(null)
 }
 
 export function getCurrentUser() {
@@ -20,32 +34,92 @@ export function subscribeToAuth(callback: () => void) {
 	return () => subscribers.delete(callback)
 }
 
+export function hasSession() {
+	return currentUser !== null
+}
+
 async function loadProfile() {
 	const { data } = await api.get<AuthUser>('/auth/me')
 	setCurrentUser(data)
 }
 
-export async function login(email: string, password: string) {
-	const { data } = await api.post<AuthResponse>('/auth/login', { email, password })
-	setAccessToken(data.accessToken)
-	await loadProfile()
+async function refreshAccessToken(): Promise<string> {
+	if (!refreshPromise) {
+		refreshPromise = api
+			.post<AuthResponse>('/auth/refresh', undefined, { skipAuthRefresh: true })
+			.then(({ data }) => {
+				setAccessToken(data.accessToken)
+				return data.accessToken
+			})
+			.finally(() => {
+				refreshPromise = null
+			})
+	}
+
+	return refreshPromise
 }
 
-export async function signup(name: string, email: string, password: string) {
-	const { data } = await api.post<AuthResponse>('/auth/signup', { name, email, password })
+async function authenticate(request: Promise<{ data: AuthResponse }>) {
+	const { data } = await request
 	setAccessToken(data.accessToken)
-	await loadProfile()
+
+	try {
+		await loadProfile()
+	} catch (error) {
+		clearSession()
+		throw error
+	}
+}
+
+function isCredentialsRequest(url?: string) {
+	return url === '/auth/login' || url === '/auth/signup'
+}
+
+api.interceptors.response.use(
+	response => response,
+	async error => {
+		if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+			return Promise.reject(error)
+		}
+
+		const request = error.config
+		if (
+			!request ||
+			request._retry ||
+			request.skipAuthRefresh ||
+			isCredentialsRequest(request.url)
+		) {
+			return Promise.reject(error)
+		}
+
+		request._retry = true
+
+		try {
+			await refreshAccessToken()
+			return api.request(request)
+		} catch (refreshError) {
+			clearSession()
+			window.location.assign('/login')
+			return Promise.reject(refreshError)
+		}
+	}
+)
+
+export function login(email: string, password: string) {
+	return authenticate(api.post<AuthResponse>('/auth/login', { email, password }))
+}
+
+export function signup(name: string, email: string, password: string) {
+	return authenticate(api.post<AuthResponse>('/auth/signup', { name, email, password }))
 }
 
 export async function restoreSession(): Promise<boolean> {
 	try {
-		const { data } = await api.post<AuthResponse>('/auth/refresh')
-		setAccessToken(data.accessToken)
+		await refreshAccessToken()
 		await loadProfile()
 		return true
 	} catch {
-		setAccessToken(null)
-		setCurrentUser(null)
+		clearSession()
 		return false
 	}
 }
@@ -54,7 +128,6 @@ export async function logout() {
 	try {
 		await api.post('/auth/logout')
 	} finally {
-		setAccessToken(null)
-		setCurrentUser(null)
+		clearSession()
 	}
 }

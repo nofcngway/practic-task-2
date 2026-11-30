@@ -4,7 +4,7 @@ import { getCurrentUser, logout, subscribeToAuth } from '../api/auth'
 
 function Header() {
 	const navigate = useNavigate()
-	const user = useSyncExternalStore(subscribeToAuth, getCurrentUser, getCurrentUser)
+	const user = useSyncExternalStore(subscribeToAuth, getCurrentUser)
 	const [isMenuOpen, setIsMenuOpen] = useState(false)
 
 	async function handleLogout() {

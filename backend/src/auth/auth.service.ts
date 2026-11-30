@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { SignupDto } from './dto/signup.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
@@ -104,19 +105,70 @@ export class AuthService {
       throw new UnauthorizedException('Недействительный токен');
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.id },
-      select: { id: true },
-    });
-
-    if (!user) {
+    if (!payload.sessionId || !Number.isInteger(payload.tokenVersion)) {
       throw new UnauthorizedException('Недействительный токен');
     }
 
-    return this.auth(res, user.id);
+    const session = await this.prisma.refreshSession.findUnique({
+      where: { id: payload.sessionId },
+    });
+
+    if (
+      !session ||
+      session.userId !== payload.id ||
+      session.expiresAt <= new Date() ||
+      session.tokenVersion !== payload.tokenVersion
+    ) {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    if (!(await verify(session.tokenHash, refreshToken))) {
+      await this.prisma.refreshSession.delete({ where: { id: session.id } });
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    const tokens = this.generateTokens(
+      session.userId,
+      session.id,
+      session.tokenVersion + 1,
+    );
+    const updated = await this.prisma.refreshSession.updateMany({
+      where: { id: session.id, tokenVersion: session.tokenVersion },
+      data: {
+        tokenHash: await hash(tokens.refreshToken),
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new UnauthorizedException('Недействительный токен');
+    }
+
+    this.setCookie(
+      res,
+      tokens.refreshToken,
+      Math.max(session.expiresAt.getTime() - Date.now(), 0),
+    );
+
+    return { accessToken: tokens.accessToken };
   }
 
-  async logout(res: Response) {
+  async logout(req: Request, res: Response) {
+    const refreshToken = req.cookies?.['refreshToken'];
+
+    if (refreshToken) {
+      try {
+        const payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken);
+        if (payload.type === 'refresh' && payload.sessionId) {
+          await this.prisma.refreshSession.deleteMany({
+            where: { id: payload.sessionId, userId: payload.id },
+          });
+        }
+      } catch {
+        // The cookie is cleared below even if it contains an expired or invalid token.
+      }
+    }
+
     res.clearCookie('refreshToken', {
       httpOnly: true,
       domain: this.COOKIE_DOMAIN || undefined,
@@ -138,18 +190,33 @@ export class AuthService {
     return user;
   }
 
-  private auth(res: Response, id: string) {
-    const { accessToken, refreshToken } = this.generateTokens(id);
+  private async auth(res: Response, id: string) {
+    const sessionId = randomUUID();
     const maxAge = ms(this.JWT_REFRESH_TOKEN_TTL);
+    const { accessToken, refreshToken } = this.generateTokens(id, sessionId, 0);
+
+    await this.prisma.refreshSession.create({
+      data: {
+        id: sessionId,
+        userId: id,
+        tokenHash: await hash(refreshToken),
+        expiresAt: new Date(Date.now() + maxAge),
+      },
+    });
 
     this.setCookie(res, refreshToken, maxAge);
 
     return { accessToken };
   }
 
-  private generateTokens(id: string) {
-    const accessPayload: JwtPayload = { id, type: 'access' };
-    const refreshPayload: JwtPayload = { id, type: 'refresh' };
+  private generateTokens(id: string, sessionId: string, tokenVersion: number) {
+    const accessPayload: JwtPayload = { id, sessionId, type: 'access' };
+    const refreshPayload: JwtPayload = {
+      id,
+      sessionId,
+      type: 'refresh',
+      tokenVersion,
+    };
 
     const accessToken = this.jwtService.sign(accessPayload, {
       expiresIn: this.JWT_ACCESS_TOKEN_TTL,
