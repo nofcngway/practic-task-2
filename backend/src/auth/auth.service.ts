@@ -115,7 +115,6 @@ export class AuthService {
     return this.auth(res, user.id);
   }
 
-  // ВЫНЕСТИ КОНФИГ КУДА НИБУДЬ, ЧТОБЫ ЗДЕСЬ И В setCookie БЫЛ ТОЛЬКО ИМПОРТ НА КОНФИГ
   async logout(res: Response) {
     res.clearCookie('refreshToken', {
       httpOnly: true,

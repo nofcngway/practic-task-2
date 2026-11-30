@@ -11,11 +11,19 @@ import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import type { Response, Request } from 'express';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import { AuthResponseDTO } from './dto/auth.dto.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @ApiOperation({
+    description: 'Создает новый аккаунт',
+  })
+  @ApiOkResponse({
+    type: AuthResponseDTO,
+  })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(
@@ -25,6 +33,12 @@ export class AuthController {
     return this.authService.signup(res, dto);
   }
 
+  @ApiOperation({
+    description: 'Вход в аккаунт',
+  })
+  @ApiOkResponse({
+    type: AuthResponseDTO,
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -34,6 +48,12 @@ export class AuthController {
     return this.authService.login(res, dto);
   }
 
+  @ApiOperation({
+    description: 'Обновление токена',
+  })
+  @ApiOkResponse({
+    type: AuthResponseDTO,
+  })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
