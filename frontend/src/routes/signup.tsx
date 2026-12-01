@@ -4,5 +4,5 @@ import { redirectAuthenticatedUser } from './-auth-guard'
 
 export const Route = createFileRoute('/signup')({
 	beforeLoad: redirectAuthenticatedUser,
-	component: SignupPage
+	component: SignupPage,
 })

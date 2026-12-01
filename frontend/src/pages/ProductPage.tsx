@@ -13,10 +13,10 @@ function ProductPage() {
 		data: product,
 		isPending,
 		isError,
-		refetch
+		refetch,
 	} = useQuery({
 		queryKey: ['products', id],
-		queryFn: () => getProduct(Number(id))
+		queryFn: () => getProduct(Number(id)),
 	})
 
 	const images = product
@@ -31,7 +31,7 @@ function ProductPage() {
 				['Артикул', product.sku],
 				['Гарантия', product.warrantyInformation],
 				['Доставка', product.shippingInformation],
-				['Возврат', product.returnPolicy]
+				['Возврат', product.returnPolicy],
 			].filter(([, value]) => value)
 		: []
 

@@ -21,7 +21,7 @@ function LoginPage() {
 			const errors = validation.error.flatten().fieldErrors
 			setFieldErrors({
 				email: errors.email?.[0],
-				password: errors.password?.[0]
+				password: errors.password?.[0],
 			})
 			return
 		}
@@ -36,7 +36,7 @@ function LoginPage() {
 			setError(
 				axios.isAxiosError(error)
 					? (error.response?.data?.message ?? 'Не удалось войти')
-					: 'Не удалось войти'
+					: 'Не удалось войти',
 			)
 		} finally {
 			setIsSubmitting(false)
@@ -63,9 +63,7 @@ function LoginPage() {
 						className={`block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 ${fieldErrors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
 					/>
 					{fieldErrors.email && (
-						<p className='text-sm text-red-600'>
-							{fieldErrors.email}
-						</p>
+						<p className='text-sm text-red-600'>{fieldErrors.email}</p>
 					)}
 					<input
 						type='password'
@@ -79,9 +77,7 @@ function LoginPage() {
 						className={`block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 ${fieldErrors.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
 					/>
 					{fieldErrors.password && (
-						<p className='text-sm text-red-600'>
-							{fieldErrors.password}
-						</p>
+						<p className='text-sm text-red-600'>{fieldErrors.password}</p>
 					)}
 					{error && <p className='text-sm text-red-600'>{error}</p>}
 					<button

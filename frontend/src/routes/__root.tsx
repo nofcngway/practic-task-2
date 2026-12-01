@@ -4,5 +4,5 @@ import NotFoundPage from '../pages/NotFoundPage'
 
 export const Route = createRootRoute({
 	component: RootLayout,
-	notFoundComponent: NotFoundPage
+	notFoundComponent: NotFoundPage,
 })

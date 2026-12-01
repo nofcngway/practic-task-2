@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard'
 function MainPage() {
 	const { data, isPending, isError, refetch } = useQuery({
 		queryKey: ['products'],
-		queryFn: getProducts
+		queryFn: getProducts,
 	})
 
 	return (

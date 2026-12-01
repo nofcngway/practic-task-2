@@ -14,7 +14,7 @@ const password = z
 
 export const loginSchema = z.object({
 	email,
-	password: password
+	password: password,
 })
 
 export const signupSchema = z
@@ -26,11 +26,11 @@ export const signupSchema = z
 			.max(20, 'Имя не должно превышать 20 символов'),
 		email,
 		password: password,
-		confirmPassword: z.string().min(1, 'Повторите пароль')
+		confirmPassword: z.string().min(1, 'Повторите пароль'),
 	})
 	.refine(data => data.password === data.confirmPassword, {
 		message: 'Пароли не совпадают',
-		path: ['confirmPassword']
+		path: ['confirmPassword'],
 	})
 
 export type LoginFieldErrors = Partial<Record<'email' | 'password', string>>

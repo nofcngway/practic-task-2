@@ -9,9 +9,9 @@ const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
 			staleTime: 60_000,
-			retry: 1
-		}
-	}
+			retry: 1,
+		},
+	},
 })
 
 const router = createRouter({ routeTree })
@@ -27,5 +27,5 @@ createRoot(document.getElementById('root')!).render(
 		<QueryClientProvider client={queryClient}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>
-	</StrictMode>
+	</StrictMode>,
 )

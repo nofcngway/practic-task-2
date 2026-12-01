@@ -2,7 +2,7 @@ import axios from 'axios'
 import { api, setAccessToken } from './index'
 
 type AuthResponse = { accessToken: string }
-export type AuthUser = { id: string; name: string; email: string }
+type AuthUser = { id: string; name: string; email: string }
 
 declare module 'axios' {
 	export interface AxiosRequestConfig {
@@ -102,15 +102,19 @@ api.interceptors.response.use(
 			window.location.assign('/login')
 			return Promise.reject(refreshError)
 		}
-	}
+	},
 )
 
 export function login(email: string, password: string) {
-	return authenticate(api.post<AuthResponse>('/auth/login', { email, password }))
+	return authenticate(
+		api.post<AuthResponse>('/auth/login', { email, password }),
+	)
 }
 
 export function signup(name: string, email: string, password: string) {
-	return authenticate(api.post<AuthResponse>('/auth/signup', { name, email, password }))
+	return authenticate(
+		api.post<AuthResponse>('/auth/signup', { name, email, password }),
+	)
 }
 
 export async function restoreSession(): Promise<boolean> {

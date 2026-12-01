@@ -4,5 +4,5 @@ import { requireAuth } from './-auth-guard'
 
 export const Route = createFileRoute('/products/$id')({
 	beforeLoad: requireAuth,
-	component: ProductPage
+	component: ProductPage,
 })
