@@ -65,4 +65,3 @@ report.*.*.*.*.json
 
 # TanStack Router
 .tanstack/
-*.gen.ts
