@@ -16,14 +16,14 @@ async function bootstrap() {
 		}),
 	)
 
+	const config = app.get(ConfigService)
 	app.enableCors({
-		origin: 'http://localhost:5173',
+		origin: config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173',
 		credentials: true,
 	})
 
 	setupApiDocs(app)
 
-	const config = app.get(ConfigService)
 	const port = config.get<number>('PORT') ?? 3000
 
 	await app.listen(port)

@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: practic-task-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci && npx prisma generate && npx prisma db push && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /docs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_URL
+        fromDatabase:
+          name: practic-task-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TOKEN_TTL
+        value: 15m
+      - key: JWT_REFRESH_TOKEN_TTL
+        value: 7d
+      # Add the Static Site URL during Blueprint creation, for example:
+      # https://practic-task-web.onrender.com
+      - key: FRONTEND_URL
+        sync: false
+      # Keep empty unless you configure a shared custom parent domain.
+      - key: COOKIE_DOMAIN
+        value: ""
+
+  - type: web
+    name: practic-task-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Add the API URL during Blueprint creation, for example:
+      # https://practic-task-api.onrender.com
+      - key: VITE_API_URL
+        sync: false
+
+databases:
+  - name: practic-task-db
+    plan: free
+    databaseName: practic_task
