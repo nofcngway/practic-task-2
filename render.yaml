@@ -1,6 +1,7 @@
 services:
   - type: web
     name: practic-task-api
+    plan: free
     runtime: node
     rootDir: backend
     buildCommand: npm ci && npx prisma generate && npx prisma db push && npm run build
