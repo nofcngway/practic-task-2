@@ -15,7 +15,7 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "db:seed": "node prisma/seed.js",
+    "db:seed": "npm run build && node prisma/seed.js",
     "lint": "oxlint --type-aware src/"
   },
   "prisma": {
